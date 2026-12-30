@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HEZI TRADER IA</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;background:#080d12;color:white;
+  font-family:Arial,sans-serif;padding:20px
+}
+main{max-width:600px;margin:auto}
+h1{text-align:center;color:#00e58b}
+.sub{text-align:center;color:#aaa}
+.card{
+  background:#121b23;border:1px solid #263642;
+  border-radius:14px;padding:18px;margin-top:18px
+}
+label{display:block;margin:15px 0 7px}
+input,select,button{
+  width:100%;padding:13px;border-radius:9px;
+  border:1px solid #344653;background:#09121a;
+  color:white;font-size:16px
+}
+button{
+  background:#00b979;color:#001b12;
+  font-weight:bold;border:0;margin-top:18px
+}
+button:disabled{opacity:.5}
+img{width:100%;margin-top:12px;border-radius:10px}
+.result{
+  margin-top:18px;padding:16px;
+  background:#09121a;border-radius:10px;
+  white-space:pre-wrap;line-height:1.5
+}
+.small{font-size:12px;color:#aaa;text-align:center}
+</style>
+</head>
+<body>
+<main>
+<h1>HEZI TRADER IA</h1>
+<p class="sub">Inteligência artificial para análise de gráficos</p>
+
+<section class="card">
+<label>Ativo</label>
+<input id="asset" placeholder="Ex: EUR/USD">
+
+<label>Tempo gráfico</label>
+<select id="timeframe">
+<option>5 minutos</option>
+<option>1 minuto</option>
+<option>15 minutos</option>
+</select>
+
+<label>Expiração</label>
+<select id="expiry">
+<option>5 minutos</option>
+<option>1 minuto</option>
+<option>3 minutos</option>
+</select>
+
+<label>Foto do gráfico</label>
+<input type="file" id="photo" accept="image/*">
+<img id="preview" hidden>
+
+<button id="analyze" onclick="analyzeChart()">
+ANALISAR GRÁFICO
+</button>
+
+<div class="result" id="result">
+Aguardando imagem para análise...
+</div>
+</section>
+
+<p class="small">
+Análise experimental. Não existe garantia de lucro.
+</p>
+</main>
+
+<script>
+let selectedImage="";
+
+document.getElementById("photo").addEventListener("change",e=>{
+ const file=e.target.files[0];
+ if(!file)return;
+ if(file.size>10*1024*1024){
+  alert("Escolha uma imagem de até 10 MB.");
+  return;
+ }
+ const reader=new FileReader();
+ reader.onload=()=>{
+  selectedImage=reader.result;
+  const img=document.getElementById("preview");
+  img.src=selectedImage;
+  img.hidden=false;
+ };
+ reader.readAsDataURL(file);
+});
+
+async function analyzeChart(){
+ const result=document.getElementById("result");
+ const button=document.getElementById("analyze");
+
+ if(!selectedImage){
+  alert("Envie uma foto do gráfico primeiro.");
+  return;
+ }
+
+ button.disabled=true;
+ result.textContent="Analisando gráfico com inteligência artificial...";
+
+ try{
+  const response=await fetch("/api/analyze",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({
+    image:selectedImage,
+    asset:document.getElementById("asset").value,
+    timeframe:document.getElementById("timeframe").value,
+    expiry:document.getElementById("expiry").value
+   })
+  });
+
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||"Erro na análise.");
+
+  result.textContent=data.analysis;
+ }catch(error){
+  result.textContent="Não foi possível analisar: "+error.message;
+ }finally{
+  button.disabled=false;
+ }
+}
+</script>
+</body>
+</html>
