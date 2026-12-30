@@ -1,0 +1,13 @@
+{
+  "name": "hezi-trader-ia",
+  "version": "1.0.0",
+  "description": "Analisador de gráficos com inteligência artificial",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "openai": "^5.12.2"
+  }
+}
