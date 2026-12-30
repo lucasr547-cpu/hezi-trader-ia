@@ -6,35 +6,20 @@
 <title>HEZI TRADER IA</title>
 <style>
 *{box-sizing:border-box}
-body{
-  margin:0;background:#080d12;color:white;
-  font-family:Arial,sans-serif;padding:20px
-}
+body{margin:0;background:#080d12;color:white;font-family:Arial,sans-serif;padding:16px}
 main{max-width:600px;margin:auto}
 h1{text-align:center;color:#00e58b}
 .sub{text-align:center;color:#aaa}
-.card{
-  background:#121b23;border:1px solid #263642;
-  border-radius:14px;padding:18px;margin-top:18px
-}
+.card{background:#121b23;border:1px solid #263642;border-radius:14px;padding:18px;margin-top:18px}
 label{display:block;margin:15px 0 7px}
-input,select,button{
-  width:100%;padding:13px;border-radius:9px;
-  border:1px solid #344653;background:#09121a;
-  color:white;font-size:16px
-}
-button{
-  background:#00b979;color:#001b12;
-  font-weight:bold;border:0;margin-top:18px
-}
+input,select,button{width:100%;padding:13px;border-radius:9px;border:1px solid #344653;background:#09121a;color:white;font-size:16px}
+button{background:#00b979;color:#001b12;font-weight:bold;border:0;margin-top:12px}
 button:disabled{opacity:.5}
+.secondary{background:#263642;color:white}
 img{width:100%;margin-top:12px;border-radius:10px}
-.result{
-  margin-top:18px;padding:16px;
-  background:#09121a;border-radius:10px;
-  white-space:pre-wrap;line-height:1.5
-}
-.small{font-size:12px;color:#aaa;text-align:center}
+.result{margin-top:18px;padding:16px;background:#09121a;border-radius:10px;white-space:pre-wrap;line-height:1.6;overflow-wrap:anywhere}
+.small{font-size:12px;color:#aaa;text-align:center;line-height:1.5}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 </style>
 </head>
 <body>
@@ -46,22 +31,38 @@ img{width:100%;margin-top:12px;border-radius:10px}
 <label>Ativo</label>
 <input id="asset" placeholder="Ex: EUR/USD">
 
+<div class="row">
+<div>
 <label>Tempo gráfico</label>
 <select id="timeframe">
-<option>5 minutos</option>
 <option>1 minuto</option>
+<option selected>5 minutos</option>
+<option>10 minutos</option>
 <option>15 minutos</option>
 </select>
-
+</div>
+<div>
 <label>Expiração</label>
 <select id="expiry">
-<option>5 minutos</option>
 <option>1 minuto</option>
-<option>3 minutos</option>
+<option selected>5 minutos</option>
+<option>10 minutos</option>
+<option>15 minutos</option>
 </select>
+</div>
+</div>
 
-<label>Foto do gráfico</label>
-<input type="file" id="photo" accept="image/*">
+<label>Imagem do gráfico</label>
+<input type="file" id="camera" accept="image/*" capture="environment" hidden>
+<input type="file" id="gallery" accept="image/*" hidden>
+
+<button class="secondary" onclick="document.getElementById('camera').click()">
+ABRIR CÂMERA
+</button>
+<button class="secondary" onclick="document.getElementById('gallery').click()">
+ESCOLHER DA GALERIA
+</button>
+
 <img id="preview" hidden>
 
 <button id="analyze" onclick="analyzeChart()">
@@ -74,16 +75,20 @@ Aguardando imagem para análise...
 </section>
 
 <p class="small">
-Análise experimental. Não existe garantia de lucro.
+Análise experimental. Os sinais podem falhar e não existe garantia de lucro.
+Opções binárias envolvem alto risco de perda.
 </p>
 </main>
 
 <script>
 let selectedImage="";
 
-document.getElementById("photo").addEventListener("change",e=>{
- const file=e.target.files[0];
+function loadImage(file){
  if(!file)return;
+ if(!file.type.startsWith("image/")){
+  alert("Selecione uma imagem válida.");
+  return;
+ }
  if(file.size>10*1024*1024){
   alert("Escolha uma imagem de até 10 MB.");
   return;
@@ -94,16 +99,20 @@ document.getElementById("photo").addEventListener("change",e=>{
   const img=document.getElementById("preview");
   img.src=selectedImage;
   img.hidden=false;
+  document.getElementById("result").textContent="Imagem carregada. Pronto para analisar.";
  };
  reader.readAsDataURL(file);
-});
+}
+
+document.getElementById("camera").addEventListener("change",e=>loadImage(e.target.files[0]));
+document.getElementById("gallery").addEventListener("change",e=>loadImage(e.target.files[0]));
 
 async function analyzeChart(){
  const result=document.getElementById("result");
  const button=document.getElementById("analyze");
 
  if(!selectedImage){
-  alert("Envie uma foto do gráfico primeiro.");
+  alert("Tire uma foto ou escolha uma imagem do gráfico.");
   return;
  }
 
@@ -124,8 +133,7 @@ async function analyzeChart(){
 
   const data=await response.json();
   if(!response.ok)throw new Error(data.error||"Erro na análise.");
-
-  result.textContent=data.analysis;
+  result.textContent=data.analysis||"A análise não retornou resultado.";
  }catch(error){
   result.textContent="Não foi possível analisar: "+error.message;
  }finally{
