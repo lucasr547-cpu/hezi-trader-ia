@@ -9,6 +9,10 @@ const PORT = process.env.PORT || 3000;
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+const openai = new OpenAI({
+  apiKey: process.env.OPENAI_API_KEY
+});
+
 app.use(express.json({ limit: "15mb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
@@ -22,61 +26,95 @@ app.post("/api/analyze", async (req, res) => {
 
     if (!image || !image.startsWith("data:image/")) {
       return res.status(400).json({
-        error: "Envie uma imagem válida do gráfico."
+        error: "Imagem inválida. Envie uma foto do gráfico."
       });
     }
 
-    if (!process.env.OPENAI_API_KEY) {
-      return res.status(500).json({
-        error: "Chave da OpenAI não configurada no servidor."
-      });
-    }
+    const prompt = `
+Você é um assistente de análise técnica de gráficos para opções binárias.
 
-    const openai = new OpenAI({
-      apiKey: process.env.OPENAI_API_KEY
-    });
+DADOS INFORMADOS:
+Ativo: ${asset || "Não informado"}
+Tempo gráfico: ${timeframe || "Não informado"}
+Expiração escolhida: ${expiry || "Não informada"}
+
+Analise somente o que estiver visível na imagem.
+Não invente preços, indicadores ou informações.
+Não afirme que uma operação terá lucro ou alta probabilidade de ganho.
+
+Responda em português do Brasil, seguindo exatamente esta estrutura:
+
+1. DECISÃO:
+CALL, PUT ou AGUARDAR.
+
+2. MOMENTO:
+Entrada agora ou aguardar confirmação?
+Explique o que precisa acontecer antes de uma possível entrada.
+
+3. EXPIRAÇÃO:
+Informe a expiração escolhida pelo usuário e se ela parece adequada ao gráfico.
+Não altere a escolha sem explicar.
+
+4. TENDÊNCIA:
+Alta, baixa, lateral ou indefinida.
+
+5. ANÁLISE DAS VELAS:
+Descreva as velas visíveis e se existe confirmação de movimento.
+
+6. SUPORTE E RESISTÊNCIA:
+Informe somente níveis que possam ser identificados visualmente.
+Se não estiverem claros, diga isso.
+
+7. MOTIVO DA DECISÃO:
+Explique os sinais que sustentam a análise.
+
+8. FORÇA DO SINAL:
+Fraca, média ou forte.
+Essa classificação é qualitativa, não representa porcentagem de acerto.
+
+9. QUANDO EVITAR:
+Informe se há lateralização, indecisão, velas contraditórias ou imagem insuficiente.
+
+10. CONCLUSÃO:
+Dê uma orientação objetiva e cautelosa.
+
+REGRAS IMPORTANTES:
+- Se houver dúvida, escolha AGUARDAR.
+- Não recomende entrada sem confirmação visual suficiente.
+- Não invente indicadores que não aparecem na imagem.
+- Não prometa resultados nem ganhos.
+- Lembre que opções binárias envolvem alto risco.
+`;
 
     const response = await openai.responses.create({
       model: process.env.OPENAI_MODEL || "gpt-4.1-mini",
-      input: [{
-        role: "user",
-        content: [
-          {
-            type: "input_text",
-            text: `Analise este gráfico de trading.
-Ativo: ${asset || "Não informado"}.
-Tempo gráfico: ${timeframe || "5 minutos"}.
-Expiração: ${expiry || "Não informada"}.
-
-Responda em português:
-1. Tendência observada.
-2. Movimentação dos candles.
-3. Suportes e resistências visíveis.
-4. Possíveis sinais de CALL ou PUT.
-5. Decisão: CALL, PUT ou AGUARDAR.
-6. Confiança qualitativa: baixa, média ou alta.
-
-Não invente indicadores ou preços que não estejam visíveis.
-Se não houver clareza, indique AGUARDAR.
-Não prometa lucro nem apresente estimativas como probabilidades estatísticas comprovadas.
-Esta análise é experimental e não garante resultados.`
-          },
-          {
-            type: "input_image",
-            image_url: image,
-            detail: "high"
-          }
-        ]
-      }]
+      input: [
+        {
+          role: "user",
+          content: [
+            {
+              type: "input_text",
+              text: prompt
+            },
+            {
+              type: "input_image",
+              image_url: image,
+              detail: "high"
+            }
+          ]
+        }
+      ]
     });
 
-    res.json({ analysis: response.output_text });
+    res.json({
+      analysis: response.output_text || "Não foi possível gerar a análise."
+    });
 
   } catch (error) {
-    console.error("Erro:", error.message);
+    console.error("Erro na análise:", error.message);
 
     res.status(500).json({
-      error: "Não foi possível analisar o gráfico."
+      error: "Não foi possível analisar o gráfico. Verifique a conexão e tente novamente."
     });
   }
 });
